@@ -19,17 +19,32 @@ import { useTheme } from '@/hooks/use-theme';
 
 const STORAGE_KEY = 'todos';
 
-type Todo = { id: string; text: string; done: boolean };
+type Priority = 'urgent' | 'medium' | 'low';
+type Todo = { id: string; text: string; done: boolean; priority: Priority };
+
+const priorityColors: Record<Priority, string> = {
+  urgent: '#E5484D',
+  medium: '#F5A623',
+  low: '#2DA44E',
+};
+
+const nextPriority: Record<Priority, Priority> = {
+  urgent: 'medium',
+  medium: 'low',
+  low: 'urgent',
+};
 
 /** Row that springs in from above on mount. */
 function TodoRow({
   item,
   onToggle,
   onDelete,
+  onCyclePriority,
 }: {
   item: Todo;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
+  onCyclePriority: (id: string) => void;
 }) {
   const theme = useTheme();
   const progress = useRef(new RNAnimated.Value(0)).current;
@@ -49,6 +64,13 @@ function TodoRow({
         },
       ]}
     >
+      <Pressable
+        hitSlop={8}
+        onPress={() => onCyclePriority(item.id)}
+        style={[styles.priorityChip, { backgroundColor: priorityColors[item.priority] }]}
+        accessibilityRole="button"
+        accessibilityLabel={`Priority ${item.priority}, tap to change`}
+      />
       <Pressable
         style={styles.rowMain}
         onPress={() => onToggle(item.id)}
@@ -89,7 +111,12 @@ export default function TodoScreen() {
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
-      .then((json) => json && setTodos(JSON.parse(json)))
+      .then((json) =>
+        json &&
+        setTodos(
+          (JSON.parse(json) as Todo[]).map((t) => ({ ...t, priority: t.priority ?? 'medium' })),
+        ),
+      )
       .catch(() => {})
       .finally(() => setLoaded(true));
   }, []);
@@ -102,7 +129,7 @@ export default function TodoScreen() {
     const text = input.trim();
     if (!text) return;
     setTodos((prev) => [
-      { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, text, done: false },
+      { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, text, done: false, priority: 'medium' },
       ...prev,
     ]);
     setInput('');
@@ -118,6 +145,17 @@ export default function TodoScreen() {
               {todos.filter((t) => t.done).length}/{todos.length} completed
             </ThemedText>
           )}
+        </View>
+
+        <View style={styles.legendRow} accessibilityLabel="Priority legend">
+          {(Object.keys(priorityColors) as Priority[]).map((p) => (
+            <View key={p} style={styles.legendItem}>
+              <View style={[styles.legendChip, { backgroundColor: priorityColors[p] }]} />
+              <ThemedText type="small" themeColor="textSecondary" style={styles.legendText}>
+                {p}
+              </ThemedText>
+            </View>
+          ))}
         </View>
 
         <KeyboardAvoidingView
@@ -143,30 +181,35 @@ export default function TodoScreen() {
                   setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)))
                 }
                 onDelete={(id) => setTodos((prev) => prev.filter((t) => t.id !== id))}
+                onCyclePriority={(id) =>
+                  setTodos((prev) =>
+                    prev.map((t) => (t.id === id ? { ...t, priority: nextPriority[t.priority] } : t)),
+                  )
+                }
               />
             )}
           />
 
           <View style={[styles.inputBar, { borderTopColor: theme.textSecondary }]}>
-          <ThemedView type="backgroundElement" style={styles.inputRow}>
-            <TextInput
-              value={input}
-              onChangeText={setInput}
-              onSubmitEditing={addTodo}
-              placeholder="Add a todo…"
-              placeholderTextColor={theme.textSecondary}
-              returnKeyType="done"
-              style={[styles.input, { color: theme.text }]}
-              accessibilityLabel="New todo text"
-            />
-            <Pressable
-              onPress={addTodo}
-              style={[styles.addButton, { backgroundColor: theme.backgroundSelected }]}
-              accessibilityLabel="Add todo"
-            >
-              <ThemedText style={styles.addButtonText}>+</ThemedText>
-            </Pressable>
-          </ThemedView>
+            <ThemedView type="backgroundElement" style={styles.inputRow}>
+              <TextInput
+                value={input}
+                onChangeText={setInput}
+                onSubmitEditing={addTodo}
+                placeholder="Add a todo…"
+                placeholderTextColor={theme.textSecondary}
+                returnKeyType="done"
+                style={[styles.input, { color: theme.text }]}
+                accessibilityLabel="New todo text"
+              />
+              <Pressable
+                onPress={addTodo}
+                style={[styles.addButton, { backgroundColor: theme.backgroundSelected }]}
+                accessibilityLabel="Add todo"
+              >
+                <ThemedText style={styles.addButtonText}>+</ThemedText>
+              </Pressable>
+            </ThemedView>
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -183,6 +226,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.one,
   },
+  legendRow: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.one,
+  },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  legendChip: { width: 12, height: 12, borderRadius: 4 },
+  legendText: { textTransform: 'capitalize' },
   inputBar: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: Spacing.two,
@@ -198,6 +249,11 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.two + 4,
     paddingHorizontal: Spacing.two + 4,
     paddingVertical: Spacing.two + 4,
+  },
+  priorityChip: {
+    width: 18,
+    height: 18,
+    borderRadius: 6,
   },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   checkbox: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#3c87f7' },
