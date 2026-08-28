@@ -72,7 +72,7 @@ function TodoRow({
         accessibilityLabel={`Priority ${item.priority}, tap to change`}
       />
       <Pressable
-        style={styles.rowMain}
+        style={[styles.rowMain, item.done && styles.rowMainDone]}
         onPress={() => onToggle(item.id)}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: item.done }}
@@ -256,6 +256,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  rowMainDone: { opacity: 0.55 },
   checkbox: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#3c87f7' },
   checkboxDone: { backgroundColor: '#3c87f7' },
   textDone: { textDecorationLine: 'line-through' },
