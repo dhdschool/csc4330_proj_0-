@@ -147,6 +147,7 @@ export default function TodoScreen() {
             )}
           />
 
+          <View style={[styles.inputBar, { borderTopColor: theme.textSecondary }]}>
           <ThemedView type="backgroundElement" style={styles.inputRow}>
             <TextInput
               value={input}
@@ -166,6 +167,7 @@ export default function TodoScreen() {
               <ThemedText style={styles.addButtonText}>+</ThemedText>
             </Pressable>
           </ThemedView>
+          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </ThemedView>
@@ -180,6 +182,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.one,
+  },
+  inputBar: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: Spacing.two,
   },
   flex: { flex: 1 },
   list: { gap: Spacing.two, paddingBottom: Spacing.two },
